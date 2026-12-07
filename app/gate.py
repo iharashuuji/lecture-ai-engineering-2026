@@ -161,18 +161,6 @@ def check_answer(answer: str, called: list[str], search_errors: list[str], expec
     cited_pages = {int(n) for n in PAGE_PATTERN.findall(answer)}
     cited_items = {(next(iter(cited)), p) for p in cited_pages} # {(2, 2)}
     remainings = cited_items - retrieved # {(2, 2)}
-    print('-'*30)
-    print('debug - cited')
-    print(cited)
-    print('debug - cited_items')
-    print(cited_items)
-    print('debug - retreived')
-    print(retrieved)
-    print('debug - remaings')
-    print(remainings) # {(2, 2)}
-    print('-'*30)
-    
-    # TODO(第8回 宿題・実装): 回答に書いたページが retrieved に含まれるかを確かめるルールを足そう
     return {
         "citation": bool(cited),
         "searched": "search_materials" in called,
@@ -187,21 +175,11 @@ def run_case(agent, case: dict, model) -> dict:
 
     started = time.perf_counter()
     result = agent.run_sync(case["question"], model=model)
-    print('-'*30)
-    print('debug - results')
-    print(result)
-    print('-'*30)
-    
     elapsed = time.perf_counter() - started
     parts = [p for m in result.all_messages() for p in m.parts]
     called = [p.tool_name for p in parts if isinstance(p, ToolCallPart)]
     search_errors = []
     retrieved = set()  # 検索で取得したページの (回, ページ)
-    print('-'*30)
-    print('debug - retrieved')
-    print(retrieved)
-    print('-'*30)
-    
     for p in parts:
         if isinstance(p, ToolReturnPart) and p.tool_name == "search_materials":
             try:
@@ -212,17 +190,6 @@ def run_case(agent, case: dict, model) -> dict:
                 search_errors.append(payload["error"])
             retrieved |= {(hit["lecture"], hit["page"]) for hit in payload.get("results", [])}
     answer = str(result.output)
-    
-    print('-'*30)
-    print('debug - answer')
-    print(answer)
-    print('-'*30)
-    
-    print('-'*30)
-    print('debug - retrieved')
-    print(retrieved)
-    print('-'*30)
-
     checks = check_answer(answer, called, search_errors, case["expect_lecture"], retrieved)
     usage = result.usage
     return {
