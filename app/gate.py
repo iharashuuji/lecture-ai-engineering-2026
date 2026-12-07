@@ -34,7 +34,7 @@ EXPERIMENT = "lec08-gate"
 
 # 回答の中の出典「第N回・PDF p.N」。N（回）を取り出す
 CITATION = re.compile(r"第\s*(\d+)\s*回\s*[・･、,]?\s*PDF\s*p\.?\s*\d+")
-CHECK_NAMES = {"citation": "出典", "searched": "検索", "no_search_error": "検索エラーなし", "expected_lecture": "根拠の回"}
+CHECK_NAMES = {"citation": "出典", "searched": "検索", "no_search_error": "検索エラーなし", "expected_lecture": "根拠の回", "cited_pages_retrieved": "出典のページ"}
 
 # 答えを決めるもの（モデル・指示・参照データ・行動・物差し）と、run に記録する項目の対応
 CATEGORIES = {
@@ -156,13 +156,29 @@ def check_answer(answer: str, called: list[str], search_errors: list[str], expec
 
     retrieved は、検索で取得したページの (回, ページ) の集まり。例: {(2, 51), (2, 52)}
     """
+    PAGE_PATTERN = re.compile(r"p\.?\s*(\d+)") # ページ数を取得する.
     cited = {int(n) for n in CITATION.findall(answer)}
+    cited_pages = {int(n) for n in PAGE_PATTERN.findall(answer)}
+    cited_items = {(next(iter(cited)), p) for p in cited_pages} # {(2, 2)}
+    remainings = cited_items - retrieved # {(2, 2)}
+    print('-'*30)
+    print('debug - cited')
+    print(cited)
+    print('debug - cited_items')
+    print(cited_items)
+    print('debug - retreived')
+    print(retrieved)
+    print('debug - remaings')
+    print(remainings) # {(2, 2)}
+    print('-'*30)
+    
     # TODO(第8回 宿題・実装): 回答に書いたページが retrieved に含まれるかを確かめるルールを足そう
     return {
         "citation": bool(cited),
         "searched": "search_materials" in called,
         "no_search_error": not search_errors,
         "expected_lecture": expect_lecture in cited,
+        "cited_pages_retrieved": not remainings,
     }
 
 
@@ -171,11 +187,21 @@ def run_case(agent, case: dict, model) -> dict:
 
     started = time.perf_counter()
     result = agent.run_sync(case["question"], model=model)
+    print('-'*30)
+    print('debug - results')
+    print(result)
+    print('-'*30)
+    
     elapsed = time.perf_counter() - started
     parts = [p for m in result.all_messages() for p in m.parts]
     called = [p.tool_name for p in parts if isinstance(p, ToolCallPart)]
     search_errors = []
     retrieved = set()  # 検索で取得したページの (回, ページ)
+    print('-'*30)
+    print('debug - retrieved')
+    print(retrieved)
+    print('-'*30)
+    
     for p in parts:
         if isinstance(p, ToolReturnPart) and p.tool_name == "search_materials":
             try:
@@ -186,6 +212,17 @@ def run_case(agent, case: dict, model) -> dict:
                 search_errors.append(payload["error"])
             retrieved |= {(hit["lecture"], hit["page"]) for hit in payload.get("results", [])}
     answer = str(result.output)
+    
+    print('-'*30)
+    print('debug - answer')
+    print(answer)
+    print('-'*30)
+    
+    print('-'*30)
+    print('debug - retrieved')
+    print(retrieved)
+    print('-'*30)
+
     checks = check_answer(answer, called, search_errors, case["expect_lecture"], retrieved)
     usage = result.usage
     return {
