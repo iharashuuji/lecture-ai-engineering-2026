@@ -156,10 +156,11 @@ def check_answer(answer: str, called: list[str], search_errors: list[str], expec
 
     retrieved は、検索で取得したページの (回, ページ) の集まり。例: {(2, 51), (2, 52)}
     """
-    PAGE_PATTERN = re.compile(r"p\.?\s*(\d+)") # ページ数を取得する.
+    CITATION_PAGES = re.compile(r"第\s*(\d+)\s*回\s*[・･、,]?\s*PDF\s*((?:p\.?\s*\d+\s*[,、]?\s*)+)")
     cited = {int(n) for n in CITATION.findall(answer)}
-    cited_pages = {int(n) for n in PAGE_PATTERN.findall(answer)}
-    cited_items = {(next(iter(cited)), p) for p in cited_pages} # {(2, 2)}
+    cited_items = {(int(lecture), int(page))
+                   for lecture, pages in CITATION_PAGES.findall(answer)
+                   for page in re.findall(r"\d+", pages)}
     remainings = cited_items - retrieved # {(2, 2)}
     return {
         "citation": bool(cited),
