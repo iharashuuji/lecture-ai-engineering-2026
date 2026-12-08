@@ -6,6 +6,9 @@ import re  # 正規表現モジュールをインポート
 from datetime import datetime, timedelta, timezone
 from botocore.config import Config
 from botocore.exceptions import ClientError
+from google import genai
+
+client = genai.Client() # make client
 
 
 # Lambda コンテキストからリージョンを抽出する関数
@@ -207,6 +210,13 @@ def lambda_handler(event, context):
             modelId=MODEL_ID,
             body=json.dumps(request_payload),
             contentType="application/json"
+        )
+
+        # TODO: Geminiなど外部サービスを呼び出しを実施する。
+        response = client.interactions.create(
+        model=MODEL_ID,
+        input=json.dumps(request_payload),
+        stream=True,
         )
 
         # レスポンスを解析

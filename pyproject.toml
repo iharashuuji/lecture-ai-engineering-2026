@@ -6,7 +6,10 @@ readme = "README.md"
 requires-python = ">=3.12"
 # 年度中に壊れないよう、バージョンは固定する
 dependencies = [
+    "aws>=0.2.5",
+    "diagrams>=0.25.1",
     "google-genai==2.31.0",
+    "node>=2.2.0",
     "pydantic-ai-slim[google,mcp]==2.57.0",  # mcp は第5回（MCP サーバー・クライアント）で使う
     "sqlite-vec==0.1.9",  # 第5回: SQLiteでベクトル検索
 ]
