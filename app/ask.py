@@ -39,7 +39,7 @@ def main() -> None:
     print(f"[model] {MODEL}")
     print(f"[質問] {args.question}\n")
     try:
-        print(ask(args.question))
+        print(ask(args.question)) # シンプルにAPIへ質問を実施し, 解答を作成しているっぽい.
     except errors.APIError as e:
         print(api_error_message(e.code, e.message))
         raise SystemExit(1)
